@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Security policy: only this site's own scripts, styles and photos may load. Quote requests may only go to the owner's Google script; chat messages in other languages go to the translator. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com https://api.mymemory.translated.net; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jetin Enterprises | Excavation, demolition and heavy equipment rental</title>
+<meta name="description" content="Jetin Enterprises: construction excavation, demolition, land development, hauling and heavy equipment rental in Metro Manila and nearby provinces since 2010. Check open dates and ask for a quotation.">
+<meta property="og:title" content="Jetin Enterprises">
+<meta property="og:image" content="https://chrazes.github.io/jetin-enterprises/images/hero.jpg">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <a class="logo" href="#top">Jetin Enterprises</a>
+  <nav aria-label="Main">
+    <select id="lang" aria-label="Language"></select>
+    <a href="#about">Services</a>
+    <a href="#equipment">Equipment</a>
+    <a href="#gallery">Photos</a>
+    <a href="#contact">Contact</a>
+    <a class="btn" href="#book">Get a quote</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero" id="top">
+    <img src="images/hero.jpg" width="1400" height="1124" fetchpriority="high" alt="Yellow Komatsu excavator with its operator in the cab, in front of a telecom tower">
+    <div class="hero-text">
+      <h1>Jetin Enterprises</h1>
+      <p>Excavation, demolition and heavy equipment rental. Trusted since 2010.</p>
+      <a class="btn white" href="#book">Get a quote</a>
+      <a class="btn light" href="#about">See our services</a>
+    </div>
+  </section>
+
+  <dl class="facts">
+    <div><dt>In business since</dt><dd data-fill="since"></dd></div>
+    <div><dt>We work in</dt><dd>Metro Manila and nearby provinces</dd></div>
+    <div><dt>Call or text</dt><dd data-fill="phone"></dd></div>
+  </dl>
+
+  <section id="about">
+    <div class="wrap about">
+      <div>
+        <h2>We build, dig and demolish</h2>
+        <p class="lead">Since June 2010, Jetin Enterprises has taken on construction and demolition work of every size, and rents out the heavy equipment to do it.</p>
+        <ul id="service-list"></ul>
+        <p>Our licensed and accredited team has worked on schools, gas stations, power plants, malls, warehouses, residential and commercial buildings, infrastructure and quarries, for both government and private clients.</p>
+        <p class="policy" data-fill="areas"></p>
+      </div>
+      <img src="images/site-work.jpg" width="1400" height="1260" loading="lazy" alt="Two excavators and a worker on a cleared site, with trees behind">
+    </div>
+  </section>
+
+  <section id="equipment">
+    <div class="wrap">
+      <h2>Equipment for rent</h2>
+      <p class="lead">We lease a wide range of construction equipment, run and maintained by our experienced drivers and operators. Need a machine that is not listed? Ask us.</p>
+      <div id="equipment-cards" class="cards"></div>
+      <p class="policy">Contract jobs are priced per project. Payment terms are part of your quotation.</p>
+    </div>
+  </section>
+
+  <section id="gallery">
+    <div class="wrap">
+      <h2>Photos</h2>
+      <div class="gallery">
+        <a href="images/excavator-hitachi.jpg"><img src="images/excavator-hitachi.jpg" width="1400" height="885" loading="lazy" alt="Orange Hitachi excavator digging on an earth site, with mountains behind"></a>
+        <a href="images/excavator-street.jpg"><img src="images/excavator-street.jpg" width="1400" height="1377" loading="lazy" alt="Excavator fitted with a hydraulic breaker working on a street"></a>
+        <a href="images/excavator-kobelco.jpg"><img src="images/excavator-kobelco.jpg" width="1400" height="1232" loading="lazy" alt="Blue Kobelco excavator on a site, with a yellow Komatsu excavator behind it"></a>
+        <a href="images/road-roller.jpg"><img src="images/road-roller.jpg" width="1400" height="1309" loading="lazy" alt="Green Kawasaki road roller in the equipment yard"></a>
+        <a href="images/hauling.jpg"><img src="images/hauling.jpg" width="1400" height="567" loading="lazy" alt="Excavator being loaded onto a trailer truck for transport"></a>
+        <a href="images/excavators-site.jpg"><img src="images/excavators-site.jpg" width="1400" height="1178" loading="lazy" alt="Blue and yellow excavators parked on a project site"></a>
+        <a href="images/night-work.jpg"><img src="images/night-work.jpg" width="1400" height="1513" loading="lazy" alt="Orange Hitachi excavator working in a yard at night"></a>
+        <a href="images/excavator-trees.jpg"><img src="images/excavator-trees.jpg" width="960" height="720" loading="lazy" alt="Yellow Komatsu excavator on a site surrounded by trees"></a>
+        <a href="images/compactors.jpg"><img src="images/compactors.jpg" width="1400" height="1250" loading="lazy" alt="Yellow road roller and small compaction machines beside a truck"></a>
+        <a href="images/excavator-yard.jpg"><img src="images/excavator-yard.jpg" width="1400" height="1486" loading="lazy" alt="Blue mini excavator in the equipment yard, with a yellow excavator behind it"></a>
+      </div>
+    </div>
+  </section>
+
+  <section id="book">
+    <div class="wrap">
+      <h2>Open dates and quotations</h2>
+      <p class="lead">Pick a start date, tell us about the job and we will send you a quotation.</p>
+      <div class="book-grid">
+        <div class="panel">
+          <div class="cal-head">
+            <button type="button" id="cal-prev" aria-label="Previous month">‹</button>
+            <h3 id="cal-title" aria-live="polite"></h3>
+            <button type="button" id="cal-next" aria-label="Next month">›</button>
+          </div>
+          <div id="cal-days" class="cal-days" aria-hidden="true"></div>
+          <div id="cal-grid" class="cal-grid"></div>
+          <p class="legend">
+            <span><i class="key"></i>Open</span>
+            <span><i class="key booked"></i>Fully booked</span>
+          </p>
+        </div>
+
+        <form id="book-form" class="panel">
+          <label>Service <select name="service" required></select></label>
+          <div id="rental-fields" class="fields">
+            <label>Equipment <select name="equipment"></select></label>
+            <label>Units <input type="number" name="units" min="1" max="50" value="1"></label>
+            <label><span id="time-label"></span> <input type="number" name="time" min="1" max="365" value="1"></label>
+          </div>
+          <div class="fields two">
+            <label>Start date <input type="date" name="start" required></label>
+            <label>Project location <input name="place" required maxlength="80" autocomplete="address-level2"></label>
+          </div>
+          <output id="quote" class="quote"></output>
+          <label>About the job (optional) <textarea name="notes" rows="3" maxlength="500"></textarea></label>
+          <div class="fields two">
+            <label>Your name <input name="guest" required autocomplete="name" maxlength="60"></label>
+            <label>Mobile number <input type="tel" name="mobile" required autocomplete="tel" maxlength="20"></label>
+          </div>
+          <label>Email address <input type="email" name="email" required autocomplete="email" maxlength="100"></label>
+          <button class="btn" type="submit">Request a quotation</button>
+          <p class="small">This is a request, not a confirmed booking: we will reply with your quotation. We use your details only to answer your request.</p>
+
+          <div id="sent" tabindex="-1" hidden>
+            <h3>Check your email</h3>
+            <p id="sent-text"></p>
+          </div>
+
+          <div id="request" tabindex="-1" hidden>
+            <h3>Last step: send us your request</h3>
+            <pre id="request-text"></pre>
+            <div class="send">
+              <a class="btn" id="send-messenger" target="_blank" rel="noopener">Send on Messenger</a>
+              <a class="btn outline" id="send-email">Send by email</a>
+              <button class="btn outline" id="send-copy" type="button">Copy</button>
+            </div>
+            <p id="copied" class="small" role="status" hidden>Copied. Paste it into your message if it is not filled in for you.</p>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact">
+    <div class="wrap">
+      <h2>Contact us</h2>
+      <p class="lead" data-fill="address"></p>
+      <ul id="contact-list" class="contact-list"></ul>
+    </div>
+  </section>
+</main>
+
+<footer>© Jetin Enterprises</footer>
+
+<div id="chat-hello" hidden>
+  <button type="button" id="chat-hello-open"></button>
+  <button type="button" id="chat-hello-close" aria-label="Dismiss greeting">×</button>
+</div>
+<button id="chat-toggle" class="btn" type="button" aria-expanded="false" aria-controls="chat">Chat</button>
+<div id="chat" role="dialog" aria-label="Chat with our auto-reply bot" hidden>
+  <div class="chat-head">Jetin auto-reply <button type="button" id="chat-close" aria-label="Close chat">×</button></div>
+  <div id="chat-log" role="log" aria-live="polite"></div>
+  <div id="chat-chips">
+    <button type="button" data-q="What services do you offer?">Services</button>
+    <button type="button" data-q="What equipment do you rent out?">Equipment</button>
+    <button type="button" data-q="How do I get a quotation?">Get a quote</button>
+    <button type="button" data-q="How can I contact you?">Contact</button>
+  </div>
+  <form id="chat-form">
+    <input id="chat-input" aria-label="Your question" placeholder="e.g. backhoe on March 15" autocomplete="off">
+    <button class="btn" type="submit">Send</button>
+  </form>
+</div>
+
+<script src="config.js"></script>
+<script src="lang.js"></script>
+<script src="quote.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

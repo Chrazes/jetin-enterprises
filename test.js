@@ -1,0 +1,165 @@
+// Run: node test.js
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const { quote, addDays, firstBooked, daysNeeded, findDates } = require("./quote.js");
+const CONFIG = require("./config.js");
+
+// ---- rental prices (with made-up rates, so these checks do not depend on the real rates in config.js) ----
+
+const c = {
+  services: ["Demolition", "Heavy equipment rental"], rentalService: "Heavy equipment rental",
+  equipment: [{ name: "Backhoe", unit: "day", rate: 8000 }, { name: "Breaker", unit: "hour", rate: 1500 }, { name: "Roller", unit: "day", rate: null }],
+};
+const rent = (change = {}) => quote({ start: "2027-01-10", service: "Heavy equipment rental", equipment: "Backhoe", units: 1, time: 1, ...change }, c);
+assert.equal(rent().total, 8000);
+assert.equal(rent({ units: 2, time: 3 }).total, 48000);
+assert.equal(rent({ units: 2, time: 3 }).lines[0].label, "2 × Backhoe, 3 days at ₱8,000 per day");
+assert.equal(rent({ equipment: "Breaker", time: 6 }).total, 9000); // by the hour
+assert.equal(rent({ equipment: "Breaker" }).lines[0].label, "1 × Breaker, 1 hour at ₱1,500 per hour");
+assert.deepEqual(rent({ equipment: "Roller" }), { custom: true }); // no rate set: the price comes with the quotation
+assert.deepEqual(rent({ service: "Demolition", equipment: "", units: 0, time: 0 }), { custom: true }); // contract jobs are always quoted by hand
+for (const bad of [{ start: "" }, { service: "Plumbing" }, { equipment: "Crane" }, { units: 0 }, { units: 1.5 }, { units: 51 }, { time: 0 }, { time: 366 }]) assert.ok(rent(bad).error, JSON.stringify(bad));
+// the calendar days a request needs
+assert.equal(daysNeeded({ service: "Heavy equipment rental", equipment: "Backhoe", time: 3 }, c), 3);
+assert.equal(daysNeeded({ service: "Heavy equipment rental", equipment: "Breaker", time: 6 }, c), 1); // six hours is one day
+assert.equal(daysNeeded({ service: "Demolition", equipment: "", time: 0 }, c), 1);
+
+// the settings in config.js make sense
+assert.ok(CONFIG.services.includes(CONFIG.rentalService));
+for (const machine of CONFIG.equipment) {
+  assert.ok(["day", "hour"].includes(machine.unit), machine.name);
+  assert.ok(machine.rate === null || (Number.isInteger(machine.rate) && machine.rate > 0), `${machine.name}: a rate is a whole number of pesos, or null`);
+}
+
+// ---- dates ----
+
+assert.equal(addDays("2026-12-31", 1), "2027-01-01");
+assert.equal(addDays("2028-02-28", 1), "2028-02-29");
+assert.equal(firstBooked("2026-12-23", 3, ["2026-12-25"]), "2026-12-25");
+assert.equal(firstBooked("2026-12-23", 2, ["2026-12-25"]), undefined);
+
+const today = "2026-11-30"; // a Monday
+const dates = text => { const d = findDates(text, today); return d && [d.start, d.days]; };
+// "-" and "to" between two dates mean a range, and it counts its first and last day
+assert.deepEqual(dates("January 5-8"), ["2027-01-05", 4]);
+assert.deepEqual(dates("jan 1 to 3 for 2 units"), ["2027-01-01", 3]);
+assert.deepEqual(dates("Jan 1 – 3"), ["2027-01-01", 3]);
+assert.deepEqual(dates("jan 30 - feb 2"), ["2027-01-30", 4]);
+assert.deepEqual(dates("jan 30-2"), ["2027-01-30", 4]);
+assert.deepEqual(dates("Dec 30 - Jan 2"), ["2026-12-30", 4]);
+assert.deepEqual(dates("Dec 30 - Jan 2, 2027"), ["2026-12-30", 4]);
+assert.deepEqual(dates("March 13th-15th, 2028"), ["2028-03-13", 3]);
+assert.deepEqual(dates("Dec 24 - 2 units"), ["2026-12-24", undefined]); // 2 machines, not the 2nd
+assert.deepEqual(dates("backhoe on march 15"), ["2027-03-15", undefined]);
+assert.equal(dates("feb 27-30"), null);
+// Tagalog dates and everyday words
+assert.deepEqual(dates("ika-15 ng marso"), ["2027-03-15", undefined]);
+assert.deepEqual(dates("15th of march"), ["2027-03-15", undefined]);
+assert.deepEqual(dates("enero 5-8"), ["2027-01-05", 4]);
+assert.deepEqual(dates("disyembre 24 po"), ["2026-12-24", undefined]);
+assert.deepEqual(dates("available ba sa sabado?"), ["2026-12-05", undefined]);
+assert.deepEqual(dates("mon-fri 2 backhoes"), ["2026-12-07", 5]);
+assert.deepEqual(dates("biyernes hanggang linggo"), ["2026-12-04", 3]);
+assert.deepEqual(dates("monday"), ["2026-12-07", undefined]); // not today
+assert.deepEqual(dates("may bakante ba bukas?"), ["2026-12-01", undefined]);
+assert.deepEqual(dates("ngayong araw"), ["2026-11-30", undefined]);
+for (const notADate of ["may 2 units ba kayo", "are you open on sundays", "demolition", "hm po", "feb 30", "march 2027"]) assert.equal(dates(notADate), null, notADate);
+assert.equal(dates("is march 15 available?")[0], "2027-03-15");
+assert.equal(dates("nov 30")[0], "2026-11-30");
+assert.equal(dates("April 2nd, 2028")[0], "2028-04-02");
+assert.equal(dates("2027-04-02 please")[0], "2027-04-02");
+
+// ---- the Google script (backend/booking-script.js) ----
+
+const backend = require("./backend/booking-script.js");
+
+// it must use the same settings and give the same answers as the website
+assert.deepEqual([backend.COMPANY, backend.SERVICES, backend.RENTAL_SERVICE, backend.EQUIPMENT], [CONFIG.name, CONFIG.services, CONFIG.rentalService, CONFIG.equipment]);
+const priced = { ...CONFIG, equipment: CONFIG.equipment.map((machine, i) => ({ ...machine, rate: 1000 * (i + 1) })) };
+for (const settings of [CONFIG, priced]) for (const service of CONFIG.services) for (const equipment of [...CONFIG.equipment.map(m => m.name), "Crane"]) for (const units of [0, 1, 3, 51]) for (const time of [1, 5, 400]) {
+  const request = { start: "2027-01-10", service, equipment, units, time };
+  assert.deepEqual(backend.quote(request, settings), quote(request, settings));
+  assert.equal(backend.daysNeeded(request, settings), daysNeeded(request, settings));
+}
+
+// nothing in a request is trusted
+const good = {
+  start: "2027-03-13", service: CONFIG.rentalService, equipment: CONFIG.equipment[0].name, units: 2, time: 3, place: "Brgy. Ugong, Valenzuela City",
+  name: "Ma. Cristina Dela Cruz-Niño", mobile: "+63 917 000 0000", email: "Client@Example.com", notes: "=IMPORTXML(1)", shownTotal: null,
+};
+const refused = change => backend.validate({ ...good, ...change }, today).error;
+assert.equal(backend.validate(good, today).request.email, "client@example.com");
+for (const change of [
+  { start: "2026-11-29" }, { start: "2027-02-30" }, { start: "2029-01-01" }, { service: "Plumbing" }, { equipment: "Crane" }, { units: "2; DROP" }, { time: 400 },
+  { place: "" }, { place: "=HYPERLINK(1)" }, { name: "=HYPERLINK(1)" }, { name: "" }, { mobile: "call me" }, { email: "nope" }, { email: "a@b.com, victim@x.com" },
+]) assert.ok(refused(change), JSON.stringify(change));
+const job = backend.validate({ ...good, service: "Demolition", equipment: "anything", units: "x", time: "y" }, today).request; // a contract job needs no equipment
+assert.deepEqual([job.equipment, job.units, job.time], ["", 0, 0]);
+
+// the email carries the request, and never what the client typed freely (the location and the job description)
+const { request } = backend.validate(good, today);
+const waiting = backend.emailFor(request, { custom: true });
+for (const part of ["Ma. Cristina", CONFIG.rentalService, `2 × ${CONFIG.equipment[0].name}, 3 days`, "Sat, 13 Mar 2027", "quotation", CONFIG.name]) assert.ok(waiting.body.includes(part), part);
+const estimate = backend.emailFor(request, { lines: [{ label: "2 × Backhoe, 3 days at ₱8,000 per day", amount: 48000 }], total: 48000 });
+assert.ok(estimate.subject.includes("₱48,000") && estimate.body.includes("Estimate: ₱48,000"));
+for (const mail of [waiting, estimate]) assert.ok(!mail.body.includes("IMPORTXML") && !mail.body.includes("Ugong"));
+
+// a whole request, with stand-ins for the Google services the script calls
+const sheetRows = [backend.COLUMNS.slice()], fullyBooked = [["Fully booked days"]], sent = [], props = {};
+const tabs = {
+  "Requests": { insertRowBefore: n => sheetRows.splice(n - 1, 0, []), getRange: row => ({ setValues: v => { sheetRows[row - 1] = v[0]; } }) },
+  "Fully booked": { getDataRange: () => ({ getValues: () => fullyBooked }) },
+  "Settings": { getRange: () => ({ getValue: () => "owner@example.com" }) },
+};
+Object.assign(globalThis, {
+  SpreadsheetApp: { getActive: () => ({ getSheetByName: name => tabs[name], getSpreadsheetTimeZone: () => "Asia/Manila" }) },
+  Utilities: { formatDate: () => today },
+  PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperties: o => Object.assign(props, o) }) },
+  MailApp: { sendEmail: m => sent.push(m) },
+  ContentService: { createTextOutput: s => ({ setMimeType: () => s }), MimeType: {} },
+});
+
+assert.deepEqual(backend.handleRequest(good), { ok: true, custom: true, total: null }); // no rate set yet, so the owner quotes by hand
+assert.deepEqual([sent[0].to, sent[0].bcc], ["client@example.com", "owner@example.com"]);
+assert.deepEqual([sheetRows[1][1], sheetRows[1][2], sheetRows[1][4], sheetRows[1][13]], ["New", CONFIG.rentalService, 2, "NEEDS A QUOTATION"]);
+for (const i of [6, 7, 8, 9, 10, 12]) assert.ok(String(sheetRows[1][i]).startsWith("'"), `column ${i}`); // client text can never run as a formula
+
+assert.deepEqual(JSON.parse(backend.doGet()), { booked: [] });
+fullyBooked.push(["2027-03-14"], [""], ["2026-01-01"]); // the owner lists a day; blank rows and past days are ignored
+assert.deepEqual(JSON.parse(backend.doGet()), { booked: ["2027-03-14"] });
+assert.match(backend.handleRequest(good).error, /fully booked on Sun, 14 Mar 2027/); // three days from the 13th include the 14th
+assert.ok(backend.handleRequest({ ...good, service: "Demolition" }).ok); // a contract job only needs its start date to be open
+assert.equal(sent.length, 2);
+
+props.count = "40"; // the daily limit is reached: no row, no email
+assert.deepEqual(backend.handleRequest({ ...good, start: "2027-05-05" }), { ok: false });
+assert.equal(sent.length, 2);
+
+// ---- translations (lang.js) ----
+
+const { LANGUAGES, TEXT } = require("./lang.js");
+const others = Object.keys(LANGUAGES).filter(code => code !== "en");
+const filledIn = text => (text.match(/\{\w+\}/g) || []).sort().join(); // the {parts} the page fills in
+const KEPT = [CONFIG.name, "Jetin", "Komatsu", "Hitachi", "Kobelco", "Kawasaki", "Messenger", "Metro Manila"]; // names that are never translated
+
+for (const [english, versions] of Object.entries(TEXT)) for (const code of others) {
+  assert.ok(versions[code], `${code} is missing for: ${english}`);
+  assert.equal(filledIn(versions[code]), filledIn(english), `${code} must keep the {parts} of: ${english}`);
+  for (const name of KEPT) if (english.includes(name) && !(name === "Metro Manila" && code !== "fil")) assert.ok(versions[code].includes(name), `${code} must keep "${name}" in: ${english}`);
+}
+
+// every text the page can show has its translations
+const needed = [...CONFIG.services, ...CONFIG.equipment.map(machine => machine.name), "Call or text", "Email", quote({}, CONFIG).error, quote({ start: "2027-01-10", service: CONFIG.rentalService }, CONFIG).error];
+const page = fs.readFileSync("index.html", "utf8").split("<body>")[1].replace(/<script[\s\S]*?<\/script>/g, "");
+const same = [CONFIG.name, "© " + CONFIG.name, "‹", "›", "×"]; // these stay as they are in every language
+for (const [, text] of page.matchAll(/>([^<>]+)</g)) if (text.trim() && !same.includes(text.trim())) needed.push(text.trim());
+for (const [, text] of page.matchAll(/(?:alt|aria-label|placeholder|data-q)="([^"]+)"/g)) needed.push(text);
+for (const [, text] of fs.readFileSync("app.js", "utf8").matchAll(/\b[Tt]\("([^"]+)"/g)) needed.push(text);
+assert.ok(needed.length > 100);
+for (const text of needed) assert.ok(TEXT[text], `no translation in lang.js for: ${text}`);
+
+// nothing is left over from the site this one was copied from
+for (const file of ["index.html", "style.css", "app.js", "quote.js", "lang.js", "config.js", "backend/booking-script.js"])
+  assert.ok(!/lele|guesthouse|check-?in\b|check-?out|\bpax\b/i.test(fs.readFileSync(file, "utf8")), `${file} still has text from the guesthouse site`);
+
+console.log("all checks passed");
