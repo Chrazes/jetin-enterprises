@@ -3,7 +3,7 @@ const CONFIG = {
   name: "Jetin Enterprises",
 
   // Contact details. Set one to "" (or take a phone number out of the list) to hide it.
-  phones: ["+63 917 511 8833", "+63 917 821 9560"],
+  phones: ["+63 917 821 9560"],
   messenger: "jetin.enterprises.ph", // the part after facebook.com/ in the page's link
   email: "jetinenterprises.com@gmail.com",
   address: "Ugong, Valenzuela City",
