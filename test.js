@@ -158,10 +158,6 @@ for (const [, text] of fs.readFileSync("app.js", "utf8").matchAll(/\b[Tt]\("([^"
 assert.ok(needed.length > 100);
 for (const text of needed) assert.ok(TEXT[text], `no translation in lang.js for: ${text}`);
 
-// the hero video is there, light enough for a phone on mobile data, and the security policy lets it play
-assert.ok(fs.statSync("images/hero.mp4").size < 2.5e6, "images/hero.mp4 is too heavy for phones");
-assert.ok(fs.readFileSync("index.html", "utf8").includes("media-src 'self'"));
-
 // nothing is left over from the site this one was copied from
 for (const file of ["index.html", "style.css", "app.js", "quote.js", "lang.js", "config.js", "backend/booking-script.js"])
   assert.ok(!/lele|guesthouse|check-?in\b|check-?out|\bpax\b/i.test(fs.readFileSync(file, "utf8")), `${file} still has text from the guesthouse site`);

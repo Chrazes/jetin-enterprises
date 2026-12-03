@@ -413,15 +413,6 @@ $("chat-hello-close").onclick = () => { $("chat-hello").hidden = true; };
 if (matchMedia("(max-width: 640px)").matches) $("chat-hello").hidden = false;
 else toggleChat(true, false); // without focus, so the page does not jump to the chat's text box
 
-// ---- hero video: one slow camera move made from the hero photo, which stays underneath ----
-// It plays once and is under 5 seconds, so it needs no pause button. Visitors who asked for less motion or less data keep the photo.
-const heroVideo = document.querySelector(".hero video");
-if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !(navigator.connection || {}).saveData) {
-  heroVideo.onplaying = () => heroVideo.classList.add("on");
-  heroVideo.src = "images/hero.mp4";
-  heroVideo.play().catch(() => {}); // autoplay refused (a phone on battery saver): the photo stays
-}
-
 // ---- language menu ----
 
 function setLanguage(code) {
