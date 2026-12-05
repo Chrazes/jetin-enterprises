@@ -95,6 +95,7 @@ section { padding: clamp(2.5rem, 7vw, 4.5rem) 1.25rem; }
 /* quote form */
 form label { display: block; margin-bottom: .9rem; font-size: .9rem; font-weight: 600; }
 input, textarea, form select { display: block; width: 100%; margin-top: .3rem; padding: .6em .7em; border: 1px solid var(--muted); border-radius: calc(var(--radius) / 2); background: var(--bg); color: var(--ink); font: inherit; font-weight: 400; }
+::placeholder { color: var(--muted); opacity: 1; }
 .fields { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 0 .8rem; }
 .fields.two { grid-template-columns: 1fr 1fr; }
 label.check { display: flex; align-items: center; gap: .5rem; font-weight: 500; }
