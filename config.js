@@ -31,7 +31,7 @@ const CONFIG = {
 
   // Web address of the Google script (Apps Script: Deploy > Web app). It emails quotations and keeps the owner's list of requests.
   // While this is "", clients send their request by Messenger or email instead.
-  bookingEndpoint: "",
+  bookingEndpoint: "https://script.google.com/macros/s/AKfycbyZe_KKJsHYAYhXfWbsSqjvdk2xU2TMbjOCgPwzzD1NcDsAIsdNCPfYorWggGY2zXdv/exec",
 
   // Days that are fully booked, as "YYYY-MM-DD". Example: ["2026-12-24", "2026-12-25"]
   // Once bookingEndpoint is set, the days listed in the Google Sheet's "Fully booked" tab are added to this list automatically.
