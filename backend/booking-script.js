@@ -13,13 +13,15 @@ const EQUIPMENT = [
   { name: "Hydraulic breaker", unit: "day", rate: null },
   { name: "Dump truck", unit: "day", rate: null },
   { name: "Road roller", unit: "day", rate: null },
+  { name: "Komatsu PC200 excavator (dry rate)", unit: "hour", rate: 1400, note: "Dry rate: you pay for the diesel." },
+  { name: "Komatsu PC200 excavator (monthly)", unit: "month", rate: 250000, note: "Comes with an operator. You pay for the diesel and hydraulic oil." },
 ];
 const SETTINGS = { services: SERVICES, rentalService: RENTAL_SERVICE, equipment: EQUIPMENT };
 
 const TIME_ZONE = "Asia/Manila";
 const MAX_REQUESTS_PER_DAY = 40; // keeps the emails inside Gmail's daily sending limit
 const STATUSES = ["New", "Quoted", "Confirmed", "Cancelled"]; // for the owner's own tracking
-const COLUMNS = ["Received", "Status", "Service", "Equipment", "Units", "Days or hours", "Start (YYYY-MM-DD)", "Project location", "Name", "Mobile", "Email", "Rental estimate", "About the job", "Check"];
+const COLUMNS = ["Received", "Status", "Service", "Equipment", "Units", "Days, hours or months", "Start (YYYY-MM-DD)", "Project location", "Name", "Mobile", "Email", "Rental estimate", "About the job", "Check"];
 
 // ---- pricing: a copy of the website's quote.js ----
 
@@ -30,8 +32,10 @@ const addDays = (s, n) => { const d = toDate(s); d.setDate(d.getDate() + n); ret
 const firstBooked = (start, days, booked) => Array.from({ length: days }, (_, i) => addDays(start, i)).find(d => booked.includes(d));
 
 const machineOf = (name, c) => c.equipment.find(e => e.name === name);
-const daysNeeded = ({ service, equipment, time }, c) =>
-  service === c.rentalService && (machineOf(equipment, c) || {}).unit === "day" && Number.isInteger(time) && time >= 1 && time <= 365 ? time : 1;
+const daysNeeded = ({ service, equipment, time }, c) => {
+  const unit = service === c.rentalService && Number.isInteger(time) && time >= 1 && time <= 365 && (machineOf(equipment, c) || {}).unit;
+  return unit === "day" ? time : unit === "month" ? time * 30 : 1; // shortcut: a month counts as 30 days, so a 31-day month's last day is not checked
+};
 
 function quote({ start, service, equipment, units, time }, c) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !c.services.includes(service)) return { error: "Please pick a service and a start date." };
@@ -177,7 +181,7 @@ function setup() {
   ]);
 
   const schedule = tab("Schedule") || ss.insertSheet("Schedule", 1);
-  schedule.getRange("A1:J1").setValues([["Start", "Service", "Equipment", "Units", "Days or hours", "Project location", "Name", "Mobile", "Status", "Rental estimate"]]).setFontWeight("bold");
+  schedule.getRange("A1:J1").setValues([["Start", "Service", "Equipment", "Units", "Days, hours or months", "Project location", "Name", "Mobile", "Status", "Rental estimate"]]).setFontWeight("bold");
   schedule.setFrozenRows(1);
   schedule.getRange("J2:J").setNumberFormat("₱#,##0");
   // Jobs from two weeks ago onwards, earliest first, cancelled ones left out. Semicolons work in every language setting.

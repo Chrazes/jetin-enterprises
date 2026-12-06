@@ -8,11 +8,13 @@ const addDays = (s, n) => { const d = toDate(s); d.setDate(d.getDate() + n); ret
 const firstBooked = (start, days, booked) => Array.from({ length: days }, (_, i) => addDays(start, i)).find(d => booked.includes(d));
 
 const machineOf = (name, c) => c.equipment.find(e => e.name === name);
-// The calendar days a request needs: every day of a rental by the day, otherwise just the start date.
-const daysNeeded = ({ service, equipment, time }, c) =>
-  service === c.rentalService && (machineOf(equipment, c) || {}).unit === "day" && Number.isInteger(time) && time >= 1 && time <= 365 ? time : 1;
+// The calendar days a request needs: every day of a rental by the day or the month, otherwise just the start date.
+const daysNeeded = ({ service, equipment, time }, c) => {
+  const unit = service === c.rentalService && Number.isInteger(time) && time >= 1 && time <= 365 && (machineOf(equipment, c) || {}).unit;
+  return unit === "day" ? time : unit === "month" ? time * 30 : 1; // shortcut: a month counts as 30 days, so a 31-day month's last day is not checked
+};
 
-// A request is { start, service, equipment, units, time }: time is how long the rental is, in the machine's unit (days or hours).
+// A request is { start, service, equipment, units, time }: time is how long the rental is, in the machine's unit (days, hours or months).
 // Returns { lines, total } for an equipment rental with a set rate, { custom: true } when the price is worked out by hand
 // (a contract job, or a machine whose rate is not set), or { error }.
 function quote({ start, service, equipment, units, time }, c) {
@@ -26,7 +28,7 @@ function quote({ start, service, equipment, units, time }, c) {
   return { lines: [{ label: `${units} × ${machine.name}, ${time} ${machine.unit}${time > 1 ? "s" : ""} at ₱${machine.rate.toLocaleString("en")} per ${machine.unit}`, amount }], total: amount };
 }
 
-const COUNT_WORDS = "units?|pcs|days?|araw|hours?|hrs?|oras|backhoes?|excavators?|breakers?|trucks?|rollers?"; // a number before one of these is a quantity, not a day of the month
+const COUNT_WORDS = "units?|pcs|days?|araw|hours?|hrs?|oras|months?|buwan|backhoes?|excavators?|breakers?|trucks?|rollers?"; // a number before one of these is a quantity, not a day of the month
 const TO = "-|–|—|to|till?|until|hanggang|hangang";
 const MONTH = "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?\\s+";
 // "may 2 units", "Dec 24 - 3 days": the number is not a date.

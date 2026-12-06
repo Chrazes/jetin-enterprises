@@ -8,7 +8,7 @@ const CONFIG = require("./config.js");
 
 const c = {
   services: ["Demolition", "Heavy equipment rental"], rentalService: "Heavy equipment rental",
-  equipment: [{ name: "Backhoe", unit: "day", rate: 8000 }, { name: "Breaker", unit: "hour", rate: 1500 }, { name: "Roller", unit: "day", rate: null }],
+  equipment: [{ name: "Backhoe", unit: "day", rate: 8000 }, { name: "Breaker", unit: "hour", rate: 1500 }, { name: "Roller", unit: "day", rate: null }, { name: "Digger", unit: "month", rate: 250000 }],
 };
 const rent = (change = {}) => quote({ start: "2027-01-10", service: "Heavy equipment rental", equipment: "Backhoe", units: 1, time: 1, ...change }, c);
 assert.equal(rent().total, 8000);
@@ -16,18 +16,22 @@ assert.equal(rent({ units: 2, time: 3 }).total, 48000);
 assert.equal(rent({ units: 2, time: 3 }).lines[0].label, "2 × Backhoe, 3 days at ₱8,000 per day");
 assert.equal(rent({ equipment: "Breaker", time: 6 }).total, 9000); // by the hour
 assert.equal(rent({ equipment: "Breaker" }).lines[0].label, "1 × Breaker, 1 hour at ₱1,500 per hour");
+assert.equal(rent({ equipment: "Digger", units: 2, time: 3 }).total, 1500000); // by the month
+assert.equal(rent({ equipment: "Digger", time: 2 }).lines[0].label, "1 × Digger, 2 months at ₱250,000 per month");
 assert.deepEqual(rent({ equipment: "Roller" }), { custom: true }); // no rate set: the price comes with the quotation
 assert.deepEqual(rent({ service: "Demolition", equipment: "", units: 0, time: 0 }), { custom: true }); // contract jobs are always quoted by hand
 for (const bad of [{ start: "" }, { service: "Plumbing" }, { equipment: "Crane" }, { units: 0 }, { units: 1.5 }, { units: 51 }, { time: 0 }, { time: 366 }]) assert.ok(rent(bad).error, JSON.stringify(bad));
 // the calendar days a request needs
 assert.equal(daysNeeded({ service: "Heavy equipment rental", equipment: "Backhoe", time: 3 }, c), 3);
 assert.equal(daysNeeded({ service: "Heavy equipment rental", equipment: "Breaker", time: 6 }, c), 1); // six hours is one day
+assert.equal(daysNeeded({ service: "Heavy equipment rental", equipment: "Digger", time: 2 }, c), 60); // two months
 assert.equal(daysNeeded({ service: "Demolition", equipment: "", time: 0 }, c), 1);
 
 // the settings in config.js make sense
 assert.ok(CONFIG.services.includes(CONFIG.rentalService));
 for (const machine of CONFIG.equipment) {
-  assert.ok(["day", "hour"].includes(machine.unit), machine.name);
+  assert.ok(["day", "hour", "month"].includes(machine.unit), machine.name);
+  assert.ok(machine.name.length <= 40, `${machine.name}: the Google script cuts names after 40 characters`);
   assert.ok(machine.rate === null || (Number.isInteger(machine.rate) && machine.rate > 0), `${machine.name}: a rate is a whole number of pesos, or null`);
 }
 
@@ -149,7 +153,7 @@ for (const [english, versions] of Object.entries(TEXT)) for (const code of other
 }
 
 // every text the page can show has its translations
-const needed = [...CONFIG.services, ...CONFIG.equipment.map(machine => machine.name), "Call or text", "Email", quote({}, CONFIG).error, quote({ start: "2027-01-10", service: CONFIG.rentalService }, CONFIG).error];
+const needed = [...CONFIG.services, ...CONFIG.equipment.flatMap(machine => [machine.name, machine.note].filter(Boolean)), "Call or text", "Email", quote({}, CONFIG).error, quote({ start: "2027-01-10", service: CONFIG.rentalService }, CONFIG).error];
 const page = fs.readFileSync("index.html", "utf8").split("<body>")[1].replace(/<script[\s\S]*?<\/script>/g, "");
 const same = [CONFIG.name, "© " + CONFIG.name, "‹", "›", "×"]; // these stay as they are in every language
 for (const [, text] of page.matchAll(/>([^<>]+)</g)) if (text.trim() && !same.includes(text.trim())) needed.push(text.trim());

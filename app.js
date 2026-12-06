@@ -26,8 +26,10 @@ const channels = [
 const contactText = channels.map(([label, text]) => `${label}: ${text}`).join("\n");
 
 // A machine's rental price, like "₱8,000 per day", or "" while its rate is not set. t is T for the page and fillIn for the chat bot's English.
-const rateText = (machine, t) => machine.rate == null ? "" : machine.unit === "hour" ? t("{price} per hour", { price: peso(machine.rate) }) : t("{price} per day", { price: peso(machine.rate) });
-const timeText = (n, unit) => unit === "hour" ? (n > 1 ? T("{n} hours", { n }) : T("{n} hour", { n })) : (n > 1 ? T("{n} days", { n }) : T("{n} day", { n }));
+const rateText = (machine, t) => machine.rate == null ? "" : machine.unit === "hour" ? t("{price} per hour", { price: peso(machine.rate) })
+  : machine.unit === "month" ? t("{price} per month", { price: peso(machine.rate) }) : t("{price} per day", { price: peso(machine.rate) });
+const timeText = (n, unit) => unit === "hour" ? (n > 1 ? T("{n} hours", { n }) : T("{n} hour", { n }))
+  : unit === "month" ? (n > 1 ? T("{n} months", { n }) : T("{n} month", { n })) : (n > 1 ? T("{n} days", { n }) : T("{n} day", { n }));
 
 // Texts written in index.html (and its alt texts, labels and hints): each one that is in lang.js is swapped for the picked language.
 // The English is remembered, so the page can switch again.
@@ -53,7 +55,9 @@ function renderPage() {
   document.documentElement.lang = lang;
   $("service-list").innerHTML = CONFIG.services.map(service => `<li>${T(service)}</li>`).join("");
   $("equipment-cards").innerHTML = CONFIG.equipment.map(machine => `<article class="card"><h3>${T(machine.name)}</h3>`
-    + (machine.rate == null ? `<p>${T("Rate on request")}</p>` : `<p class="price">${peso(machine.rate)}</p><p>${machine.unit === "hour" ? T("per hour, per unit") : T("per day, per unit")}</p>`) + "</article>").join("");
+    + (machine.rate == null ? `<p>${T("Rate on request")}</p>` : `<p class="price">${peso(machine.rate)}</p>`
+      + `<p>${machine.unit === "hour" ? T("per hour, per unit") : machine.unit === "month" ? T("per month, per unit") : T("per day, per unit")}</p>`)
+    + (machine.note ? `<p class="note">${T(machine.note)}</p>` : "") + "</article>").join("");
   const fill = {
     since: CONFIG.since, phone: CONFIG.phones[0] || "", address: CONFIG.address,
     areas: T("We work anywhere in Metro Manila and nearby provinces, including {areas}. Is your project somewhere else? Ask us.", { areas: listOf(CONFIG.serviceAreas.slice(1), locale) }),
@@ -107,7 +111,7 @@ function update() {
   const b = readForm(), out = $("quote"), locale = pageLocale();
   const rental = b.service === CONFIG.rentalService, machine = CONFIG.equipment.find(e => e.name === b.equipment);
   $("rental-fields").hidden = !rental;
-  $("time-label").textContent = machine && machine.unit === "hour" ? T("Hours") : T("Days");
+  $("time-label").textContent = !machine ? T("Days") : machine.unit === "hour" ? T("Hours") : machine.unit === "month" ? T("Months") : T("Days");
   renderCal();
   $("request").hidden = $("sent").hidden = true; // a request shown earlier no longer matches the form
   const clash = b.start && firstBooked(b.start, daysNeeded(b, CONFIG), CONFIG.booked);
@@ -215,7 +219,7 @@ const QUOTE = /book|reserv|\bres\b|quot|estimate|request|hire|kukunin|kunin/;
 const YES = /^\W*(g|go|game|sige|cge|ge|ok|okay|oks|okie|k|yes|yep|yup|sure|alright|all right|oo|opo|push|tara|noted)\b/; // "g" is chat shorthand for "game": let's go
 
 const anyRate = CONFIG.equipment.some(machine => machine.rate != null);
-const machineLine = machine => machine.name + (machine.rate == null ? "" : ": " + rateText(machine, fillIn));
+const machineLine = machine => machine.name + ": " + (machine.rate == null ? "rate on request" : rateText(machine, fillIn)) + (machine.note ? ". " + machine.note : "");
 const serviceList = bullets(CONFIG.services), equipmentList = bullets(CONFIG.equipment.map(machineLine));
 const areaList = listOf(CONFIG.serviceAreas.slice(1));
 const pricing = [
@@ -235,7 +239,7 @@ const ANSWERS = [
   [/operator|driver|drayber|fuel|diesel|krudo|gasolina|maintenance|mekaniko/,
     "Our experienced drivers and operators run and maintain the equipment. Your quotation says exactly what is included.",
     "Ang aming mga experienced na driver at operator po ang nagpapatakbo at nagme-maintain ng equipment. Nakasaad po sa quotation kung ano ang kasama."],
-  [/\brates?\b|pri[cz]e|pricing|how ?much|hw much|ma?g\s?ka?n[ou]|cost|bayad|\bhm\b|presyo|singil|per (day|hour)|arawan|kada (araw|oras)/,
+  [/\brates?\b|pri[cz]e|pricing|how ?much|hw much|ma?g\s?ka?n[ou]|cost|bayad|\bhm\b|presyo|singil|per (day|hour|month)|monthly|arawan|buwanan|kada (araw|oras|buwan)/,
     pricing[0] + "\n" + howTo[0], pricing[1] + "\n" + howTo[1]],
   [/equipment|machine|makina|backhoe|excavator|breaker|jack ?hammer|truck|roller|pison|compactor|\brent|rental|arkila|upa\b|payloader|loader|bulldozer|dozer|crane|bobcat|skid|\bunits?\b/,
     "We rent out:\n" + equipmentList + "\nNeed another machine? Ask us: we can add equipment to fit your project.",

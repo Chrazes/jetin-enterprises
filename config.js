@@ -15,15 +15,18 @@ const CONFIG = {
   services: ["Construction excavation", "Demolition", "Land development", "Hauling", "Road reblocking", "Pipe-laying", "Steel post erection", "Heavy equipment rental"],
   rentalService: "Heavy equipment rental", // the one service that uses the equipment list below
 
-  // Equipment for rent, as { name, unit, rate }.
-  // unit is "day" or "hour". rate is the rental price in pesos for one day (or one hour) of one machine.
+  // Equipment for rent, as { name, unit, rate } and an optional note shown under the price (what the client pays for, what comes with it).
+  // unit is "day", "hour" or "month". rate is the rental price in pesos for one day (or hour, or month) of one machine.
   // While a rate is null the website shows no price for that machine: the price comes with the quotation.
+  // A name is at most 40 characters. A new name or note needs its line in lang.js too.
   // Changing these? Change EQUIPMENT in backend/booking-script.js and in the Google script too (node test.js checks they match).
   equipment: [
     { name: "Backhoe / excavator", unit: "day", rate: null },
     { name: "Hydraulic breaker", unit: "day", rate: null },
     { name: "Dump truck", unit: "day", rate: null },
     { name: "Road roller", unit: "day", rate: null },
+    { name: "Komatsu PC200 excavator (dry rate)", unit: "hour", rate: 1400, note: "Dry rate: you pay for the diesel." },
+    { name: "Komatsu PC200 excavator (monthly)", unit: "month", rate: 250000, note: "Comes with an operator. You pay for the diesel and hydraulic oil." },
   ],
 
   // Web address of the Google script (Apps Script: Deploy > Web app). It emails quotations and keeps the owner's list of requests.
