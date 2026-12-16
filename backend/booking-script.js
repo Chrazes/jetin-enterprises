@@ -20,6 +20,7 @@ const SETTINGS = { services: SERVICES, rentalService: RENTAL_SERVICE, equipment:
 
 const TIME_ZONE = "Asia/Manila";
 const MAX_REQUESTS_PER_DAY = 40; // keeps the emails inside Gmail's daily sending limit
+const MAX_PER_EMAIL_PER_DAY = 3; // so nobody can use the form to flood someone else's inbox
 const STATUSES = ["New", "Quoted", "Confirmed", "Cancelled"]; // for the owner's own tracking
 const COLUMNS = ["Received", "Status", "Service", "Equipment", "Units", "Days, hours or months", "Start (YYYY-MM-DD)", "Project location", "Name", "Mobile", "Email", "Rental estimate", "About the job", "Check"];
 
@@ -58,11 +59,12 @@ const peso = n => "₱" + n.toLocaleString("en");
 const asText = s => "'" + s;
 
 // Anyone can post to this script, so nothing from the request is trusted: returns { request } or { error }.
+// The name goes into the email, so a dot inside a word gets a space after it: "visit evil.com" would become a link.
 function validate(d, today) {
   const text = (v, max) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, max);
   const r = {
     start: text(d.start, 10), service: text(d.service, 40), equipment: text(d.equipment, 40), units: Number(d.units), time: Number(d.time),
-    place: text(d.place, 80), name: text(d.name, 60), mobile: text(d.mobile, 20), email: text(d.email, 100).toLowerCase(), notes: text(d.notes, 500),
+    place: text(d.place, 80), name: text(d.name, 60).replace(/\.(?=\p{L})/gu, ". "), mobile: text(d.mobile, 20), email: text(d.email, 100).toLowerCase(), notes: text(d.notes, 500).replace(/^[=+@-]+/, ""), // a formula again if the sheet is ever saved as CSV and opened in Excel
   };
   if (quote(r, SETTINGS).error || toStr(toDate(r.start)) !== r.start) return { error: "Please check the service, the equipment and the start date." };
   if (r.service !== RENTAL_SERVICE) Object.assign(r, { equipment: "", units: 0, time: 0 }); // only a rental has these
@@ -114,11 +116,12 @@ function bookedDays(today) {
   return [...new Set(days)];
 }
 
-function underDailyLimit(today) {
+function underDailyLimit(today, email) {
   const props = PropertiesService.getScriptProperties();
-  const count = props.getProperty("day") === today ? Number(props.getProperty("count")) : 0;
-  if (count >= MAX_REQUESTS_PER_DAY) return false;
-  props.setProperties({ day: today, count: String(count + 1) });
+  const sent = props.getProperty("day") === today ? JSON.parse(props.getProperty("sent") || "[]") : []; // today's addresses
+  const address = email.replace(/\+[^@]*/, "").replace(/\.(?=[^@]*@gmail\.com$)/g, ""); // ana+1@ is the same inbox as ana@, and Gmail ignores dots
+  if (sent.length >= MAX_REQUESTS_PER_DAY || sent.filter(a => a === address).length >= MAX_PER_EMAIL_PER_DAY) return false;
+  props.setProperties({ day: today, sent: JSON.stringify([...sent, address]) });
   return true;
 }
 
@@ -128,10 +131,10 @@ function handleRequest(data) {
   if (error) return { ok: false, error };
   const clash = firstBooked(r.start, daysNeeded(r, SETTINGS), bookedDays(today));
   if (clash) return { ok: false, error: `Sorry, we are fully booked on ${niceDate(clash)}. Please pick other dates.` };
-  if (!underDailyLimit(today)) return { ok: false }; // the website then lets the client message the owner directly
+  if (!underDailyLimit(today, r.email)) return { ok: false }; // the website then lets the client message the owner directly
 
   const q = quote(r, SETTINGS), rental = r.service === RENTAL_SERVICE;
-  const check = q.custom ? "NEEDS A QUOTATION" : data.shownTotal === q.total ? "" : `Website showed ${data.shownTotal}: its rates and this script's rates differ`;
+  const check = q.custom ? "NEEDS A QUOTATION" : data.shownTotal === q.total ? "" : `Website showed ${Number(data.shownTotal)}: its rates and this script's rates differ`;
   const sheet = tab("Requests");
   sheet.insertRowBefore(2); // newest request on top
   sheet.getRange(2, 1, 1, COLUMNS.length).setValues([[
@@ -149,10 +152,15 @@ function handleRequest(data) {
 
 // The website posts a quote request here.
 function doPost(e) {
+  const body = e.postData ? e.postData.contents : "";
+  if (!body || body.length > 5000) return json({ ok: false }); // a real request is far shorter
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(20000); // one request at a time, so the daily count stays right
-    return json(handleRequest(JSON.parse(e.postData.contents)));
+    return json(handleRequest(JSON.parse(body)));
+  } catch (error) {
+    console.error(error); // for the owner, in Apps Script under Executions; the client only sees that it did not work
+    return json({ ok: false });
   } finally {
     lock.releaseLock();
   }
@@ -200,4 +208,4 @@ function setup() {
   if (blank && blank.getLastRow() === 0) ss.deleteSheet(blank);
 }
 
-if (typeof module !== "undefined") module.exports = { COMPANY, SERVICES, RENTAL_SERVICE, EQUIPMENT, COLUMNS, quote, daysNeeded, validate, emailFor, handleRequest, doGet };
+if (typeof module !== "undefined") module.exports = { COMPANY, SERVICES, RENTAL_SERVICE, EQUIPMENT, COLUMNS, quote, daysNeeded, validate, emailFor, handleRequest, doGet, doPost };

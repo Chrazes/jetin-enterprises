@@ -1,7 +1,7 @@
 // Run: node test.js
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const { quote, addDays, firstBooked, daysNeeded, findDates } = require("./quote.js");
+const { quote, addDays, firstBooked, daysNeeded, findDates, safeTranslation } = require("./quote.js");
 const CONFIG = require("./config.js");
 
 // ---- rental prices (with made-up rates, so these checks do not depend on the real rates in config.js) ----
@@ -92,6 +92,7 @@ const good = {
   name: "Ma. Cristina Dela Cruz-Niño", mobile: "+63 917 000 0000", email: "Client@Example.com", notes: "=IMPORTXML(1)", shownTotal: null,
 };
 const refused = change => backend.validate({ ...good, ...change }, today).error;
+assert.equal(backend.validate({ ...good, name: "Visit evil.com J.P. Cruz" }, today).request.name, "Visit evil. com J. P. Cruz"); // a name cannot put a link in the email
 assert.equal(backend.validate(good, today).request.email, "client@example.com");
 for (const change of [
   { start: "2026-11-29" }, { start: "2027-02-30" }, { start: "2029-01-01" }, { service: "Plumbing" }, { equipment: "Crane" }, { units: "2; DROP" }, { time: 400 },
@@ -135,9 +136,25 @@ assert.match(backend.handleRequest(good).error, /fully booked on Sun, 14 Mar 202
 assert.ok(backend.handleRequest({ ...good, service: "Demolition" }).ok); // a contract job only needs its start date to be open
 assert.equal(sent.length, 2);
 
-props.count = "40"; // the daily limit is reached: no row, no email
+props.sent = JSON.stringify(Array(40).fill("someone@example.com")); // the daily limit is reached: no row, no email
 assert.deepEqual(backend.handleRequest({ ...good, start: "2027-05-05" }), { ok: false });
 assert.equal(sent.length, 2);
+
+props.sent = JSON.stringify(Array(3).fill("client@example.com")); // one inbox cannot be flooded, also not with ana+1@, ana+2@
+assert.deepEqual(backend.handleRequest({ ...good, start: "2027-05-05" }), { ok: false });
+assert.deepEqual(backend.handleRequest({ ...good, start: "2027-05-05", email: "client+4@example.com" }), { ok: false });
+
+globalThis.LockService = { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) };
+const logged = [], realError = console.error;
+console.error = e => logged.push(e);
+for (const contents of ["not json", "null", "[]", "x".repeat(5001)]) assert.deepEqual(JSON.parse(backend.doPost({ postData: { contents } })), { ok: false, ...(contents === "[]" && { error: backend.validate([], today).error }) }, contents.slice(0, 9)); // junk gets a plain "no"
+console.error = realError;
+assert.equal(logged.length, 2); // and only the owner's log has the details
+
+// the chat shows no translation with a planted payment number, price or link
+const line = "A 50% down payment is needed, and ₱1,000 per person in March. Check-in is 2:00 PM.";
+for (const ok of ["Un acompte de 50 % est requis, et 1 000 ₱ par personne en mars. Arrivée à 14:00.", "需支付50%订金，3月每人₱1,000。入住时间为14:00。"]) assert.ok(safeTranslation(line, ok), ok);
+for (const bad of ["50% to GCash 0917 123 4567", "GCash 09 17 12 34 56 7", "GCash ٠٩١٧١٢٣٤٥٦٧", "GCash ０９１７１２３４５６７", "Pay ₱100 per person", "Pay at evil.com", "Pay me@evil"]) assert.ok(!safeTranslation(line, bad), bad);
 
 // ---- translations (lang.js) ----
 
