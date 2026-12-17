@@ -214,7 +214,7 @@ for (const [english, versions] of Object.entries(CHAT_TEXT)) for (const code of 
 const vm = require("node:vm"), app = fs.readFileSync("app.js", "utf8");
 let checked = 0;
 for (const config of [CONFIG, { ...CONFIG, equipment: CONFIG.equipment.map((machine, i) => ({ ...machine, rate: machine.rate ?? 1000 * (i + 2) })) }]) {
-  const site = vm.createContext({ CONFIG: config });
+  const site = vm.createContext({ CONFIG: config, top: "window", self: "window" }); // top and self alike: a page not inside a frame
   for (const file of ["lang.js", "quote.js"]) vm.runInContext(fs.readFileSync(file, "utf8"), site);
   const { reply, sorry, OWN } = vm.runInContext(app.slice(0, app.indexOf("// ---- calendar of open dates")) + app.slice(app.indexOf("// ---- chat bot"), app.indexOf("const log =")) + ";({ reply, sorry, OWN })", site);
   for (const message of ["how much", "what equipment do you rent", "how do I pay", "contact", "zzz"])
@@ -234,5 +234,8 @@ for (const file of ["index.html", "style.css", "app.js", "quote.js", "lang.js", 
 const llms = fs.readFileSync("llms.txt", "utf8");
 for (const fact of [CONFIG.name, ...CONFIG.phones, CONFIG.messenger, CONFIG.email, CONFIG.address, `since June ${CONFIG.since}`, ...CONFIG.serviceAreas, ...CONFIG.services,
   ...CONFIG.equipment.filter(e => e.rate).map(e => `PHP ${e.rate.toLocaleString("en-US")} per ${e.unit}`)]) assert.ok(llms.includes(fact), `llms.txt lacks: ${fact}`);
+
+// The page hides when another site shows it in a frame (clickjacking), and a saved language like "constructor" is ignored.
+assert.ok(["if (top !== self) document.documentElement.hidden = true;", "if (!Object.keys(LANGUAGES).includes(lang)) lang = \"en\";"].every(line => app.includes(line)), "app.js lost its frame or saved-language check");
 
 console.log("all checks passed");
