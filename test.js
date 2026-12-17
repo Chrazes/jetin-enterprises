@@ -210,4 +210,9 @@ for (const [text, to, good] of [["흔한 문제입니다.", "ko", true], ["点�
 for (const file of ["index.html", "style.css", "app.js", "quote.js", "lang.js", "config.js", "backend/booking-script.js"])
   assert.ok(!/lele|guesthouse|check-?in\b|check-?out|\bpax\b/i.test(fs.readFileSync(file, "utf8")), `${file} still has text from the guesthouse site`);
 
+// llms.txt tells ChatGPT and other AIs about the company: its services, prices, areas and contact details are the ones in config.js
+const llms = fs.readFileSync("llms.txt", "utf8");
+for (const fact of [CONFIG.name, ...CONFIG.phones, CONFIG.messenger, CONFIG.email, CONFIG.address, `since June ${CONFIG.since}`, ...CONFIG.serviceAreas, ...CONFIG.services,
+  ...CONFIG.equipment.filter(e => e.rate).map(e => `PHP ${e.rate.toLocaleString("en-US")} per ${e.unit}`)]) assert.ok(llms.includes(fact), `llms.txt lacks: ${fact}`);
+
 console.log("all checks passed");
