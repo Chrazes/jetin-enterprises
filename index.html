@@ -126,8 +126,8 @@
           <output id="quote" class="quote"></output>
           <label>About the job (optional) <textarea name="notes" rows="3" maxlength="500"></textarea></label>
           <div class="fields two">
-            <label>Your name <input name="guest" required autocomplete="name" maxlength="60"></label>
-            <label>Mobile number <input type="tel" name="mobile" required autocomplete="tel" maxlength="20"></label>
+            <label>Your name <input name="guest" required pattern=".*\p{L}.*" autocomplete="name" maxlength="60"></label>
+            <label>Mobile number <input type="tel" name="mobile" required pattern="\+?[ \(\)\-]*([0-9][ \(\)\-]*){7,15}" title="0917 000 0000, +63 917 000 0000" autocomplete="tel" maxlength="20"></label>
           </div>
           <label>Email address <input type="email" name="email" required autocomplete="email" maxlength="100"></label>
           <button class="btn" type="submit">Request a quotation</button>

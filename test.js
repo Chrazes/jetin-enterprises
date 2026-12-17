@@ -86,6 +86,16 @@ for (const settings of [CONFIG, priced]) for (const service of CONFIG.services) 
   assert.equal(backend.daysNeeded(request, settings), daysNeeded(request, settings));
 }
 
+// no request without a name and a phone number: the form checks it too, because without the script the visitor sends the request by hand
+const formHtml = require("node:fs").readFileSync("index.html", "utf8");
+const accepts = (field, value) => {
+  const input = formHtml.match(new RegExp(`<input[^>]* name="${field}"[^>]*>`))[0];
+  assert.ok(input.includes(" required "), field);
+  return new RegExp(`^(?:${input.match(/ pattern="([^"]+)"/)[1]})$`, "v").test(value);
+};
+for (const [field, value, ok] of [["guest", "Niño", true], ["guest", "   ", false], ["mobile", "0917 000 0000", true], ["mobile", "+63 (917) 000-0000", true], ["mobile", "-------", false], ["mobile", "call me", false], ["mobile", "123 456", false]])
+  assert.equal(accepts(field, value), ok, `${field}: ${value}`);
+
 // nothing in a request is trusted
 const good = {
   start: "2027-03-13", service: CONFIG.rentalService, equipment: CONFIG.equipment[0].name, units: 2, time: 3, place: "Brgy. Ugong, Valenzuela City",
@@ -96,7 +106,7 @@ assert.equal(backend.validate({ ...good, name: "Visit evil.com J.P. Cruz" }, tod
 assert.equal(backend.validate(good, today).request.email, "client@example.com");
 for (const change of [
   { start: "2026-11-29" }, { start: "2027-02-30" }, { start: "2029-01-01" }, { service: "Plumbing" }, { equipment: "Crane" }, { units: "2; DROP" }, { time: 400 },
-  { place: "" }, { place: "=HYPERLINK(1)" }, { name: "=HYPERLINK(1)" }, { name: "" }, { mobile: "call me" }, { email: "nope" }, { email: "a@b.com, victim@x.com" },
+  { place: "" }, { place: "=HYPERLINK(1)" }, { name: "=HYPERLINK(1)" }, { name: "" }, { mobile: "call me" }, { mobile: "" }, { mobile: "-------" }, { mobile: "123 456" }, { email: "nope" }, { email: "a@b.com, victim@x.com" },
 ]) assert.ok(refused(change), JSON.stringify(change));
 const job = backend.validate({ ...good, service: "Demolition", equipment: "anything", units: "x", time: "y" }, today).request; // a contract job needs no equipment
 assert.deepEqual([job.equipment, job.units, job.time], ["", 0, 0]);

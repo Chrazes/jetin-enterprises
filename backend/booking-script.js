@@ -72,7 +72,7 @@ function validate(d, today) {
   if (r.start > addDays(today, 550)) return { error: "Please pick a start date within the next 18 months." };
   if (!/^[\p{L}\p{N}][\p{L}\p{N} .,'#/()&-]*$/u.test(r.place)) return { error: "Please enter the project location." };
   if (!/^\p{L}[\p{L} .,'-]*$/u.test(r.name)) return { error: "Please enter your name using letters only." };
-  if (!/^\+?[\d ()-]{7,20}$/.test(r.mobile)) return { error: "Please enter a valid mobile number." };
+  if (!/^\+?[ ()-]*(\d[ ()-]*){7,15}$/.test(r.mobile)) return { error: "Please enter a valid mobile number." };
   if (!/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/.test(r.email)) return { error: "Please enter a valid email address." };
   return { request: r };
 }
