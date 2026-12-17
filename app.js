@@ -30,6 +30,15 @@ const contactText = channels.map(([label, text]) => `${label}: ${text}`).join("\
 // A machine's rental price, like "₱8,000 per day", or "" while its rate is not set. t is T for the page and fillIn for the chat bot's English.
 const rateText = (machine, t) => machine.rate == null ? "" : machine.unit === "hour" ? t("{price} per hour", { price: peso(machine.rate) })
   : machine.unit === "month" ? t("{price} per month", { price: peso(machine.rate) }) : t("{price} per day", { price: peso(machine.rate) });
+// The chat's lines about money or contacts never go to the public translator (OURS_ONLY in quote.js). own() writes one in English
+// and keeps our own Korean, Japanese and Chinese for it, from CHAT_TEXT and TEXT in lang.js. text: a text there, or make(t, code) like rateText.
+const OWN = new Map(); // English line → { ko, ja, zh }
+function own(text, values) {
+  const make = typeof text === "function" ? text : t => t(text, values), english = make(fillIn, "en"), lines = english.split("\n");
+  for (const code of ["ko", "ja", "zh"]) make((text, values) => fillIn(CHAT_TEXT[text]?.[code] || TEXT[text]?.[code] || text, values), code)
+    .split("\n").forEach((line, i) => OWN.set(lines[i], { ...OWN.get(lines[i]), [code]: line }));
+  return english;
+}
 const timeText = (n, unit) => unit === "hour" ? (n > 1 ? T("{n} hours", { n }) : T("{n} hour", { n }))
   : unit === "month" ? (n > 1 ? T("{n} months", { n }) : T("{n} month", { n })) : (n > 1 ? T("{n} days", { n }) : T("{n} day", { n }));
 
@@ -221,8 +230,8 @@ const QUOTE = /book|reserv|\bres\b|quot|estimate|request|hire|kukunin|kunin/;
 const YES = /^\W*(g|go|game|sige|cge|ge|ok|okay|oks|okie|k|yes|yep|yup|sure|alright|all right|oo|opo|push|tara|noted)\b/; // "g" is chat shorthand for "game": let's go
 
 const anyRate = CONFIG.equipment.some(machine => machine.rate != null);
-const machineLine = machine => machine.name + ": " + (machine.rate == null ? "rate on request" : rateText(machine, fillIn)) + (machine.note ? ". " + machine.note : "");
-const serviceList = bullets(CONFIG.services), equipmentList = bullets(CONFIG.equipment.map(machineLine));
+const machineLine = (machine, t) => t(machine.note ? "{machine}: {rate}. {note}" : "{machine}: {rate}", { machine: t(machine.name), rate: machine.rate == null ? t("rate on request") : rateText(machine, t), note: machine.note && t(machine.note) });
+const serviceList = bullets(CONFIG.services), equipmentList = own(t => bullets(CONFIG.equipment.map(machine => machineLine(machine, t))));
 const areaList = listOf(CONFIG.serviceAreas.slice(1));
 const pricing = [
   anyRate ? "Rental rates:\n" + equipmentList + "\nContract jobs are priced per project: the price depends on the work, the place and how long it takes."
@@ -236,7 +245,7 @@ const howTo = ["Use the quote form on this page: pick the service, the start dat
 // Each line: [words in the client's message, the answer in English, the answer in Taglish]. The first line that matches wins.
 const ANSWERS = [
   [/pay|deposit|gcash|g-cash|\bmaya\b|down ?payment|\bdp\b|refund|cancel|bank|\bmop\b|cash|terms|(paano|pano|saan|san).*bayad|mag-?bayad|bayaran|hulog|installment/,
-    "Payment terms are part of your quotation. Send a quote request on this page and we will include them.",
+    own("Payment terms are part of your quotation. Send a quote request on this page and we will include them."),
     "Kasama po sa quotation ang payment terms. Mag-send po ng quote request sa page na ito at isasama namin iyon."],
   [/operator|driver|drayber|fuel|diesel|krudo|gasolina|maintenance|mekaniko/,
     "Our experienced drivers and operators run and maintain the equipment. Your quotation says exactly what is included.",
@@ -262,7 +271,7 @@ const ANSWERS = [
   [/where|location|\bloc\b|address|office|yard|saan|\bsan\b|map|direction|landmark|waze|pumunta|papunta/,
     `We are in ${CONFIG.address}.`, `Nasa ${CONFIG.address} po kami.`],
   [/contact|phone|number|call|email|facebook|messenger|talk|owner|human|\bfb\b|\bpm\b|\bdm\b|message|msg|tawag|kausap|viber|whatsapp/,
-    "You can reach us here:\n" + contactText,
+    own("You can reach us here:") + "\n" + contactText,
     "Pwede po ninyo kaming ma-contact dito:\n" + contactText],
   [/thank|salamat|slmt|\b(ty|tnx|thx|tysm|tenks|thnx|thanx)\b/, "You're welcome! Anything else?", "Walang anuman po! May iba pa po ba kayong tanong?"],
   [/\b(hi|hello|helo|hey|kumusta|kamusta|musta)\b|inquir|tanong|question/,
@@ -296,7 +305,7 @@ function reply(text) {
   if (YES.test(t)) return ctx.date ? goQuote() : L("Okay! Tell me the date you want to start, or use the quote form on this page.", "Sige po! Sabihin po ninyo kung anong date kayo magsisimula, o gamitin ang quote form sa page na ito.");
   return "";
 }
-const sorry = () => L("Sorry, I do not know that one yet. I can help with our services, equipment, open dates and quotations. For anything else, please contact us:\n",
+const sorry = () => L(own("Sorry, I do not know that one yet. I can help with our services, equipment, open dates and quotations. For anything else, please contact us:") + "\n",
   "Pasensya na po, hindi ko pa alam ang sagot diyan. Pwede po akong tumulong sa aming services, equipment, mga bakanteng date at quotation. Para sa ibang tanong, i-message po kami:\n") + contactText;
 
 const log = $("chat-log");
@@ -335,10 +344,13 @@ async function translate(text, from, to) {
   } catch {} // offline, too slow or over the day's limit: the bot carries on in English
   return null;
 }
-// An answer, translated line by line (the translator only takes short texts). Contact details, and lines it cannot translate, stay as they are.
+// An answer, translated line by line (the translator only takes short texts). A line about money or contacts gets our own translation (own() above) or stays
+// in English; contact details, and lines it cannot translate, stay as they are.
 const translateAnswer = async (text, to) => (await Promise.all(text.split("\n").map(async line => {
+  const ours = OWN.get(line)?.[to.slice(0, 2)];
+  if (ours || OURS_ONLY.test(line)) return ours || line;
   const shown = !contactText.includes(line) && (await translate(line, "en", to))?.text;
-  return shown && safeTranslation(line, shown) && readable(shown, to) ? shown : line;
+  return shown && safeTranslation(line, shown) && readable(shown, to, line) ? shown : line;
 }))).join("\n");
 
 // question: the English behind one of the quick-question buttons, which needs no language guessing.

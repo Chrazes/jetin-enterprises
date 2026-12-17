@@ -374,6 +374,25 @@ const TEXT = {
   },
 };
 
+// The chat's lines about money and contacts: these never go to the public translator (own() in app.js, OURS_ONLY in quote.js).
+// Its price lines use the machine names, notes and prices above, in the shape of the first two lines here.
+const CHAT_TEXT = {
+  "{machine}: {rate}": { ko: "{machine}: {rate}", ja: "{machine}：{rate}", zh: "{machine}：{rate}" },
+  "{machine}: {rate}. {note}": { ko: "{machine}: {rate}. {note}", ja: "{machine}：{rate}。{note}", zh: "{machine}：{rate}。{note}" },
+  "Payment terms are part of your quotation. Send a quote request on this page and we will include them.": {
+    ko: "결제 조건은 견적서에 포함됩니다. 이 페이지에서 견적을 요청해 주시면 결제 조건을 함께 안내해 드리겠습니다.",
+    ja: "お支払い条件はお見積書に記載しております。こちらのページからお見積りをご依頼いただければ、お支払い条件も併せてお知らせいたします。",
+    zh: "付款条件包含在报价单中。请在本页面提交报价申请，我们会在报价单中附上付款条件。",
+  },
+  "rate on request": { ko: "요금 문의", ja: "料金はお問い合わせください", zh: "价格请咨询" },
+  "You can reach us here:": { ko: "다음 연락처로 연락하실 수 있습니다:", ja: "こちらからご連絡いただけます：", zh: "您可以通过以下方式联系我们：" },
+  "Sorry, I do not know that one yet. I can help with our services, equipment, open dates and quotations. For anything else, please contact us:": {
+    ko: "죄송합니다. 그 내용은 아직 안내해 드리기 어렵습니다. 저희 서비스, 장비, 가능한 일정, 견적에 대해 안내해 드릴 수 있습니다. 그 밖의 문의는 다음 연락처로 연락해 주십시오:",
+    ja: "申し訳ございません。その件についてはまだお答えできません。当社のサービス、機材、空き日程、お見積りについてご案内できます。その他のお問い合わせは、こちらまでご連絡ください：",
+    zh: "抱歉，这个问题我暂时还无法回答。我可以为您介绍我们的服务、设备、可预约日期和报价。其他问题请联系我们：",
+  },
+};
+
 // ---- the chat asks for the visitor's language, and can switch the website ----
 
 const ASK_LANGUAGE = { en: "What is your language?", fil: "Anong wika po ang gusto ninyo?", ko: "어떤 언어를 사용하시나요?", ja: "ご希望の言語は何ですか？", zh: "您使用哪种语言？" };
@@ -425,6 +444,8 @@ function writtenIn(message, japanese) {
 
 // The online translator sometimes returns scrambled letters ("‚±‚ê") for Korean, Japanese or Chinese. Such a text is not shown.
 const LETTERS = { ko: /\p{Script=Hangul}/u, ja: /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u, zh: /\p{Script=Han}/u };
-const readable = (text, to) => !LETTERS[to.slice(0, 2)] || LETTERS[to.slice(0, 2)].test(text);
+// english: the line it translates. A Latin word it does not have ("WeChat fakeid") is not shown.
+const readable = (text, to, english = "") => !LETTERS[to.slice(0, 2)] || LETTERS[to.slice(0, 2)].test(text)
+  && (text.normalize("NFKC").match(/\p{Script=Latin}+/gu) || []).every(word => english.toLowerCase().includes(word.toLowerCase()));
 
-if (typeof module !== "undefined") module.exports = { LANGUAGES, TEXT, ASK_LANGUAGE, LANGUAGE_NAMES, languageAsked, writtenIn, readable }; // lets test.js check the translations
+if (typeof module !== "undefined") module.exports = { LANGUAGES, TEXT, ASK_LANGUAGE, LANGUAGE_NAMES, languageAsked, writtenIn, readable, CHAT_TEXT }; // lets test.js check the translations
