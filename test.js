@@ -185,7 +185,7 @@ const page = fs.readFileSync("index.html", "utf8").split("<body>")[1].replace(/<
 const same = [CONFIG.name, "© " + CONFIG.name, "‹", "›", "×"]; // these stay as they are in every language
 for (const [, text] of page.matchAll(/>([^<>]+)</g)) if (text.trim() && !same.includes(text.trim())) needed.push(text.trim());
 for (const [, text] of page.matchAll(/(?:alt|aria-label|placeholder|data-q)="([^"]+)"/g)) needed.push(text);
-for (const [, text] of fs.readFileSync("app.js", "utf8").matchAll(/\b[Tt]\("([^"]+)"/g)) needed.push(text);
+for (const [, , text] of fs.readFileSync("app.js", "utf8").matchAll(/\b(?:[Tt]|own)\((["'])((?:(?!\1).)+)\1/g)) needed.push(text); // the chat's own() lines too
 assert.ok(needed.length > 100);
 for (const text of needed) assert.ok(TEXT[text] || CHAT_TEXT[text], `no translation in lang.js for: ${text}`);
 
@@ -212,7 +212,7 @@ for (const [translated, good] of [["订金请付现金给我们的代理", false
   ["我们将为您计算租赁价格。请发送您的申请，我们将回复报价。", true], ["当社がお客様のためにレンタル料金を算出いたします。リクエストをお送りください。見積もりをお送りいたします。", true], ["저희가 고객님을 위해 대여료를 산정해 드리겠습니다. 요청을 보내주시면 견적을 보내드리겠습니다.", true]])
   assert.equal(safeTranslation("We will work out the rental price for you. Send your request and we will reply with a quotation.", translated), good, translated);
 
-// The chat's lines about money or contacts never go through the public translator, so each has our own Korean, Japanese and Chinese, with the same numbers.
+// The chat's lines never go through the public translator in Korean, Japanese or Chinese, so each has our own, with the same numbers.
 // The chat part of app.js runs here as on the page, with config.js as it is and with a rate for every machine.
 for (const [english, versions] of Object.entries(CHAT_TEXT)) for (const code of ["ko", "ja", "zh"]) assert.ok(versions[code] && filledIn(versions[code]) === filledIn(english), `${code} with the same {parts} for the chat's: ${english}`);
 const vm = require("node:vm"), app = fs.readFileSync("app.js", "utf8");
@@ -220,15 +220,15 @@ let checked = 0;
 for (const config of [CONFIG, { ...CONFIG, equipment: CONFIG.equipment.map((machine, i) => ({ ...machine, rate: machine.rate ?? 1000 * (i + 2) })) }]) {
   const site = vm.createContext({ CONFIG: config, top: "window", self: "window" }); // top and self alike: a page not inside a frame
   for (const file of ["lang.js", "quote.js"]) vm.runInContext(fs.readFileSync(file, "utf8"), site);
-  const { reply, sorry, OWN } = vm.runInContext(app.slice(0, app.indexOf("// ---- calendar of open dates")) + app.slice(app.indexOf("// ---- chat bot"), app.indexOf("const log =")) + ";({ reply, sorry, OWN })", site);
-  for (const message of ["how much", "what equipment do you rent", "how do I pay", "contact", "zzz"])
-    for (const line of (reply(message) || sorry()).split("\n")) if (OURS_ONLY.test(line)) for (const code of ["ko", "ja", "zh"]) {
+  const { reply, sorry, OWN, ANSWERS, contactText } = vm.runInContext(app.slice(0, app.indexOf("// ---- calendar of open dates")) + app.slice(app.indexOf("// ---- chat bot"), app.indexOf("const log =")) + ";({ reply, sorry, OWN, ANSWERS, contactText })", site);
+  for (const message of [...ANSWERS.map(([, en]) => en), "how much", "what equipment do you rent", "how do I pay", "contact", "zzz", "ok", "march 20", "january 5-8", "book it", "january 1 2020"])
+    for (const line of (ANSWERS.some(([, en]) => en === message) ? message : reply(message) || sorry()).split("\n")) if (!contactText.split("\n").includes(line)) for (const code of ["ko", "ja", "zh"]) {
       const ours = OWN.get(line)?.[code];
       assert.ok(ours && safeTranslation(line, ours) && readable(ours, code, line), `lang.js has no safe ${code} for the chat's: ${line} (${ours})`);
       checked++;
     }
 }
-assert.ok(checked > 40, "the chat's money lines were checked");
+assert.ok(checked > 200, "the chat's lines were checked");
 
 // nothing is left over from the site this one was copied from
 for (const file of ["index.html", "style.css", "app.js", "quote.js", "lang.js", "config.js", "backend/booking-script.js"])
@@ -241,5 +241,6 @@ for (const fact of [CONFIG.name, ...CONFIG.phones, CONFIG.messenger, CONFIG.emai
 
 // The page hides when another site shows it in a frame (clickjacking), and a saved language like "constructor" is ignored.
 assert.ok(["if (top !== self) document.documentElement.hidden = true;", "if (!Object.keys(LANGUAGES).includes(lang)) lang = \"en\";"].every(line => app.includes(line)), "app.js lost its frame or saved-language check");
+assert.ok(app.includes("if (ours || OURS_ONLY.test(line) || /^(ko|ja|zh)/.test(to)) return ours || line;"), "app.js sends Korean, Japanese or Chinese to the public translator");
 
 console.log("all checks passed");

@@ -391,6 +391,79 @@ const CHAT_TEXT = {
     ja: "申し訳ございません。その件についてはまだお答えできません。当社のサービス、機材、空き日程、お見積りについてご案内できます。その他のお問い合わせは、こちらまでご連絡ください：",
     zh: "抱歉，这个问题我暂时还无法回答。我可以为您介绍我们的服务、设备、可预约日期和报价。其他问题请联系我们：",
   },
+  // Every other line of the chat: Korean, Japanese and Chinese never go to the public translator.
+  "Rental rates:": { ko: "임대 요금:", ja: "レンタル料金：", zh: "租赁价格：" },
+  "Contract jobs are priced per project: the price depends on the work, the place and how long it takes.": {
+    ko: "도급 공사는 프로젝트별로 견적을 산정합니다. 금액은 작업 내용, 장소, 기간에 따라 달라집니다.",
+    ja: "請負工事の料金は案件ごとにお見積りします。料金は工事内容、場所、期間によって異なります。",
+    zh: "承包工程按项目报价：价格取决于工程内容、地点和工期。",
+  },
+  "Our prices depend on the job: the service or machine, the place and how long it takes.": {
+    ko: "저희 요금은 작업에 따라 다릅니다. 서비스나 장비, 장소, 기간에 따라 달라집니다.",
+    ja: "当社の料金は作業内容によって異なります。サービスまたは重機、場所、期間によって変わります。",
+    zh: "我们的价格视具体工作而定：取决于服务项目或机械设备、地点和所需时间。",
+  },
+  "Use the quote form on this page: pick the service, the start date and the place, tell us about the job, then send the request. We will reply with a quotation.": {
+    ko: "이 페이지의 견적 요청 양식을 이용해 주세요. 서비스, 시작일, 장소를 선택하고 작업 내용을 알려 주신 뒤 요청을 보내 주세요. 견적서로 회신해 드리겠습니다.",
+    ja: "このページの見積もり依頼フォームをご利用ください。サービス、開始日、場所を選び、工事内容をお知らせのうえ、ご依頼をお送りください。お見積りにてご返信いたします。",
+    zh: "请使用本页面的报价申请表单：选择服务项目、开工日期和地点，告诉我们工程内容，然后提交申请。我们会回复您的报价。",
+  },
+  "Our experienced drivers and operators run and maintain the equipment. Your quotation says exactly what is included.": {
+    ko: "숙련된 운전기사와 장비 기사가 장비를 운용하고 정비합니다. 포함되는 내용은 견적서에 정확히 명시됩니다.",
+    ja: "経験豊富なドライバーとオペレーターが重機の運転と整備を行います。含まれる内容はお見積書に明記します。",
+    zh: "我们经验丰富的司机和操作员负责设备的操作和维护。报价单中会写明具体包含的内容。",
+  },
+  "We rent out:": { ko: "다음 장비를 임대합니다:", ja: "レンタル可能な重機：", zh: "我们出租以下设备：" },
+  "Need another machine? Ask us: we can add equipment to fit your project.": {
+    ko: "다른 장비가 필요하신가요? 문의해 주세요. 프로젝트에 맞게 장비를 추가할 수 있습니다.",
+    ja: "ほかの重機をご希望ですか？お問い合わせください。案件に合わせて重機を追加できます。",
+    zh: "需要其他机械吗？请咨询我们：我们可以根据您的项目增加设备。",
+  },
+  "{name} has been in the business since June {since}. Our licensed and accredited team has worked on schools, gas stations, power plants, malls, warehouses, residential and commercial buildings, infrastructure and quarries, for both government and private clients.": {
+    ko: "{name}은(는) {since}년 6월부터 이 사업을 이어 오고 있습니다. 면허와 인증을 갖춘 저희 팀은 정부 및 민간 고객을 위해 학교, 주유소, 발전소, 쇼핑몰, 창고, 주거용 및 상업용 건물, 인프라, 채석장 공사를 수행해 왔습니다.",
+    ja: "{name}は{since}年6月から事業を続けております。許可・認定を受けた当社のチームは、官公庁と民間のお客様の双方に向けて、学校、ガソリンスタンド、発電所、ショッピングモール、倉庫、住宅・商業ビル、インフラ、採石場の工事を手がけてきました。",
+    zh: "{name}自{since}年6月起从事本行业。我们持有执照并获得认证的团队，曾为政府和私人客户承接学校、加油站、发电厂、商场、仓库、住宅和商业建筑、基础设施以及采石场等工程。",
+  },
+  "We do:": { ko: "저희는 다음 서비스를 제공합니다:", ja: "当社では次のサービスを提供しております：", zh: "我们提供以下服务：" },
+  "Tell us about your project and we will send you a quotation.": { ko: "프로젝트에 대해 알려 주시면 견적서를 보내 드리겠습니다.", ja: "案件の内容をお知らせいただければ、お見積りをお送りします。", zh: "请告诉我们您的项目情况，我们会向您发送报价。" },
+  "Tell me the date you want to start, for example \"March 15\", and I will check it. You can also see the calendar on this page.": {
+    ko: "원하시는 시작일(예: “3월 15일”)을 알려 주시면 확인해 드리겠습니다. 이 페이지의 달력에서도 확인하실 수 있습니다.",
+    ja: "開始をご希望の日付を「3月15日」のように教えていただければ、確認いたします。このページのカレンダーでもご確認いただけます。",
+    zh: "请告诉我您希望的开工日期，例如“3月15日”，我会为您查询。您也可以查看本页面上的日历。",
+  },
+  "We are in {address}.": { ko: "저희는 {address}에 있습니다.", ja: "当社は{address}にございます。", zh: "我们位于{address}。" },
+  "You're welcome! Anything else?": { ko: "별말씀을요! 더 궁금하신 점이 있으신가요?", ja: "お役に立ててうれしいです！ほかに何かございますか？", zh: "不客气！还有其他需要帮忙的吗？" },
+  "Hello! Ask me about our services, the equipment we rent out, open dates or how to get a quotation.": {
+    ko: "안녕하세요! 저희 서비스, 임대 장비, 가능한 일정, 견적 받는 방법에 대해 물어보세요.",
+    ja: "こんにちは！当社のサービス、レンタル重機、空き日程、お見積りのご依頼方法についてお気軽にご質問ください。",
+    zh: "您好！您可以向我咨询我们的服务项目、出租设备、可预约日期或如何获取报价。",
+  },
+  "Great! Tap the button below to open the quote form with your date filled in.": {
+    ko: "좋습니다! 아래 버튼을 누르시면 날짜가 입력된 견적 요청 양식이 열립니다.",
+    ja: "かしこまりました！下のボタンをタップすると、日付が入力された見積もり依頼フォームが開きます。",
+    zh: "太好了！请点击下方按钮，打开已填好日期的报价申请表单。",
+  },
+  "That date has already passed. Which date would you like?": { ko: "이미 지난 날짜입니다. 어느 날짜를 원하시나요?", ja: "その日付はすでに過ぎています。ご希望の日付をお知らせください。", zh: "该日期已经过去了。请问您想选哪一天？" },
+  "Sorry, we are fully booked on {date}. Tell me another date, or see the calendar on this page.": {
+    ko: "죄송합니다. {date}에는 예약이 모두 찼습니다. 다른 날짜를 알려 주시거나 이 페이지의 달력을 확인해 주세요.",
+    ja: "申し訳ございません。{date}は予約でいっぱいです。別の日付を教えていただくか、このページのカレンダーをご確認ください。",
+    zh: "抱歉，{date} 已约满。请告诉我其他日期，或查看本页面上的日历。",
+  },
+  "{from} to {until} is open. Tap the button below to ask for a quotation for that date.": {
+    ko: "{from}부터 {until}까지 예약 가능합니다. 아래 버튼을 눌러 해당 날짜로 견적을 요청해 주세요.",
+    ja: "{from}から{until}まで空いています。下のボタンをタップして、この日程でお見積りをご依頼ください。",
+    zh: "{from}至{until}可以预约。请点击下方按钮，按该日期申请报价。",
+  },
+  "{from} is open. Tap the button below to ask for a quotation for that date.": {
+    ko: "{from}에 예약 가능합니다. 아래 버튼을 눌러 해당 날짜로 견적을 요청해 주세요.",
+    ja: "{from}は空いています。下のボタンをタップして、この日付でお見積りをご依頼ください。",
+    zh: "{from}可以预约。请点击下方按钮，按该日期申请报价。",
+  },
+  "Okay! Tell me the date you want to start, or use the quote form on this page.": {
+    ko: "알겠습니다! 시작을 원하시는 날짜를 알려 주시거나, 이 페이지의 견적 요청 양식을 이용해 주세요.",
+    ja: "承知しました！開始をご希望の日付を教えていただくか、このページの見積もり依頼フォームをご利用ください。",
+    zh: "好的！请告诉我您希望的开工日期，或使用本页面的报价申请表单。",
+  },
 };
 
 // ---- the chat asks for the visitor's language, and can switch the website ----

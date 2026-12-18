@@ -16,8 +16,8 @@ const pageLocale = () => lang === "en" ? "en-PH" : lang; // for dates, months an
 const fillIn = (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, name) => values[name]);
 const T = (text, values) => fillIn(TEXT[text]?.[lang] || text, values); // the text in the picked language; a text that is not in lang.js stays as it is
 
-// Without a locale these are in English, for the chat bot and for the request that goes to the owner.
-const niceDate = (s, locale = "en-PH") => toDate(s).toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+// Without a locale these are in English, for the chat bot and for the request that goes to the owner. "en" (own()'s English) is en-PH too.
+const niceDate = (s, locale = "en-PH") => toDate(s).toLocaleDateString(locale === "en" ? "en-PH" : locale, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 const listOf = (items, locale = "en") => Intl.ListFormat ? new Intl.ListFormat(locale, { type: "conjunction" }).format(items) : items.join(", ");
 const bullets = items => items.map(item => "• " + item).join("\n");
 
@@ -31,8 +31,8 @@ const contactText = channels.map(([label, text]) => `${label}: ${text}`).join("\
 // A machine's rental price, like "₱8,000 per day", or "" while its rate is not set. t is T for the page and fillIn for the chat bot's English.
 const rateText = (machine, t) => machine.rate == null ? "" : machine.unit === "hour" ? t("{price} per hour", { price: peso(machine.rate) })
   : machine.unit === "month" ? t("{price} per month", { price: peso(machine.rate) }) : t("{price} per day", { price: peso(machine.rate) });
-// The chat's lines about money or contacts never go to the public translator (OURS_ONLY in quote.js). own() writes one in English
-// and keeps our own Korean, Japanese and Chinese for it, from CHAT_TEXT and TEXT in lang.js. text: a text there, or make(t, code) like rateText.
+// The chat's lines never go to the public translator in Korean, Japanese or Chinese, nor about money or contacts (OURS_ONLY in quote.js). own() writes
+// one in English and keeps our own Korean, Japanese and Chinese for it, from CHAT_TEXT and TEXT in lang.js. text: a text there, or make(t, code) like rateText.
 const OWN = new Map(); // English line → { ko, ja, zh }
 function own(text, values) {
   const make = typeof text === "function" ? text : t => t(text, values), english = make(fillIn, "en"), lines = english.split("\n");
@@ -232,15 +232,15 @@ const YES = /^\W*(g|go|game|sige|cge|ge|ok|okay|oks|okie|k|yes|yep|yup|sure|alri
 
 const anyRate = CONFIG.equipment.some(machine => machine.rate != null);
 const machineLine = (machine, t) => t(machine.note ? "{machine}: {rate}. {note}" : "{machine}: {rate}", { machine: t(machine.name), rate: machine.rate == null ? t("rate on request") : rateText(machine, t), note: machine.note && t(machine.note) });
-const serviceList = bullets(CONFIG.services), equipmentList = own(t => bullets(CONFIG.equipment.map(machine => machineLine(machine, t))));
+const serviceList = own(t => bullets(CONFIG.services.map(service => t(service)))), equipmentList = own(t => bullets(CONFIG.equipment.map(machine => machineLine(machine, t))));
 const areaList = listOf(CONFIG.serviceAreas.slice(1));
 const pricing = [
-  anyRate ? "Rental rates:\n" + equipmentList + "\nContract jobs are priced per project: the price depends on the work, the place and how long it takes."
-    : "Our prices depend on the job: the service or machine, the place and how long it takes.",
+  anyRate ? own("Rental rates:") + "\n" + equipmentList + "\n" + own("Contract jobs are priced per project: the price depends on the work, the place and how long it takes.")
+    : own("Our prices depend on the job: the service or machine, the place and how long it takes."),
   anyRate ? "Rental rates po:\n" + equipmentList + "\nAng contract jobs ay per project po ang presyo: depende sa trabaho, sa lugar at kung gaano katagal."
     : "Depende po ang presyo sa trabaho: ang service o machine, ang lugar at kung gaano katagal.",
 ];
-const howTo = ["Use the quote form on this page: pick the service, the start date and the place, tell us about the job, then send the request. We will reply with a quotation.",
+const howTo = [own("Use the quote form on this page: pick the service, the start date and the place, tell us about the job, then send the request. We will reply with a quotation."),
   "Gamitin po ang quote form sa page na ito: piliin ang service, ang start date at ang lugar, ikuwento ang trabaho, tapos i-send ang request. Sasagutin po namin ng quotation."];
 
 // Each line: [words in the client's message, the answer in English, the answer in Taglish]. The first line that matches wins.
@@ -249,41 +249,41 @@ const ANSWERS = [
     own("Payment terms are part of your quotation. Send a quote request on this page and we will include them."),
     "Kasama po sa quotation ang payment terms. Mag-send po ng quote request sa page na ito at isasama namin iyon."],
   [/operator|driver|drayber|fuel|diesel|krudo|gasolina|maintenance|mekaniko/,
-    "Our experienced drivers and operators run and maintain the equipment. Your quotation says exactly what is included.",
+    own("Our experienced drivers and operators run and maintain the equipment. Your quotation says exactly what is included."),
     "Ang aming mga experienced na driver at operator po ang nagpapatakbo at nagme-maintain ng equipment. Nakasaad po sa quotation kung ano ang kasama."],
   [/\brates?\b|pri[cz]e|pricing|how ?much|hw much|ma?g\s?ka?n[ou]|cost|bayad|\bhm\b|presyo|singil|per (day|hour|month)|monthly|arawan|buwanan|kada (araw|oras|buwan)/,
     pricing[0] + "\n" + howTo[0], pricing[1] + "\n" + howTo[1]],
   [/equipment|machine|makina|backhoe|excavator|breaker|jack ?hammer|truck|roller|pison|compactor|\brent|rental|arkila|upa\b|payloader|loader|bulldozer|dozer|crane|bobcat|skid|\bunits?\b/,
-    "We rent out:\n" + equipmentList + "\nNeed another machine? Ask us: we can add equipment to fit your project.",
+    own("We rent out:") + "\n" + equipmentList + "\n" + own("Need another machine? Ask us: we can add equipment to fit your project."),
     "Pinapa-rent po namin ang:\n" + equipmentList + "\nIbang machine po ang kailangan? Itanong lang po: pwede kaming magdagdag ng equipment para sa project ninyo."],
   [/\bareas?\b|\bcover|\bserve|deliver|abot|province|probinsya|metro manila|\bncr\b|rizal|cavite|batangas|bulacan|pampanga|laguna|quezon|\bqc\b|makati|pasig|caloocan|malabon|navotas|taguig|para[nñ]aque|las pi[nñ]as|muntinlupa|marikina|mandaluyong|pasay|san juan|pateros/,
-    `We work anywhere in Metro Manila and nearby provinces, including ${areaList}. Is your project somewhere else? Ask us.`,
+    own((t, code) => t("We work anywhere in Metro Manila and nearby provinces, including {areas}. Is your project somewhere else? Ask us.", { areas: listOf(CONFIG.serviceAreas.slice(1), code) })),
     `Nagtatrabaho po kami kahit saan sa Metro Manila at mga karatig-probinsya, kasama ang ${areaList}. Sa ibang lugar po ang project ninyo? Itanong lang po.`],
   [/since|how long|years|experience|establish|founded|legit|trusted|licen[sc]e|accredit|company|about you|who are you|sino kayo|matagal na|kailan.*(simula|tayo|bukas)|past projects|clients/,
-    `${CONFIG.name} has been in the business since June ${CONFIG.since}. Our licensed and accredited team has worked on schools, gas stations, power plants, malls, warehouses, residential and commercial buildings, infrastructure and quarries, for both government and private clients.`,
+    own("{name} has been in the business since June {since}. Our licensed and accredited team has worked on schools, gas stations, power plants, malls, warehouses, residential and commercial buildings, infrastructure and quarries, for both government and private clients.", { name: CONFIG.name, since: CONFIG.since }),
     `Nasa negosyo na po ang ${CONFIG.name} mula pa noong June ${CONFIG.since}. Ang aming licensed at accredited na team ay nakapagtrabaho na sa mga school, gas station, power plant, mall, warehouse, residential at commercial building, infrastructure at quarry, para sa gobyerno at pribadong kliyente.`],
   [/service|what do you do|ano.*(ginagawa|gawa) n[iy]n?yo|demoli|excavat|hukay|land dev|haul|hakot|reblock|pipe|tubo|steel post|poste|construct|contractor|tibag|giba|wasak|build|project|trabaho|\bjobs?\b/,
-    "We do:\n" + serviceList + "\nTell us about your project and we will send you a quotation.",
+    own("We do:") + "\n" + serviceList + "\n" + own("Tell us about your project and we will send you a quotation."),
     "Ito po ang mga ginagawa namin:\n" + serviceList + "\nIkuwento po ninyo ang project ninyo at padadalhan namin kayo ng quotation."],
   [/avail|vacan|bakante|date|\bsched|\bsked|kailan|kelan|slot|open|puno|fully|start|simula|how soon|when can/,
-    `Tell me the date you want to start, for example "March 15", and I will check it. You can also see the calendar on this page.`,
+    own('Tell me the date you want to start, for example "March 15", and I will check it. You can also see the calendar on this page.'),
     `Sabihin po ninyo kung anong date kayo magsisimula, halimbawa "March 15", at iche-check ko. Makikita rin po ang calendar sa page na ito.`],
   [QUOTE, howTo[0], howTo[1]],
   [/where|location|\bloc\b|address|office|yard|saan|\bsan\b|map|direction|landmark|waze|pumunta|papunta/,
-    `We are in ${CONFIG.address}.`, `Nasa ${CONFIG.address} po kami.`],
+    own("We are in {address}.", { address: CONFIG.address }), `Nasa ${CONFIG.address} po kami.`],
   [/contact|phone|number|call|email|facebook|messenger|talk|owner|human|\bfb\b|\bpm\b|\bdm\b|message|msg|tawag|kausap|viber|whatsapp/,
     own("You can reach us here:") + "\n" + contactText,
     "Pwede po ninyo kaming ma-contact dito:\n" + contactText],
-  [/thank|salamat|slmt|\b(ty|tnx|thx|tysm|tenks|thnx|thanx)\b/, "You're welcome! Anything else?", "Walang anuman po! May iba pa po ba kayong tanong?"],
+  [/thank|salamat|slmt|\b(ty|tnx|thx|tysm|tenks|thnx|thanx)\b/, own("You're welcome! Anything else?"), "Walang anuman po! May iba pa po ba kayong tanong?"],
   [/\b(hi|hello|helo|hey|kumusta|kamusta|musta)\b|inquir|tanong|question/,
-    "Hello! Ask me about our services, the equipment we rent out, open dates or how to get a quotation.",
+    own("Hello! Ask me about our services, the equipment we rent out, open dates or how to get a quotation."),
     "Hello po! Pwede po kayong magtanong tungkol sa aming services, sa equipment na pinapa-rent, sa mga bakanteng date o kung paano kumuha ng quotation."],
 ];
 
 // The client agrees to the date just checked ("sige po", "g", "book ko na"): ask() adds the link to the quote form.
 function goQuote() {
   ctx.offer = true;
-  return L("Great! Tap the button below to open the quote form with your date filled in.", "Sige po! Pindutin ang button sa ibaba para buksan ang quote form na may laman na ang date ninyo.");
+  return L(own("Great! Tap the button below to open the quote form with your date filled in."), "Sige po! Pindutin ang button sa ibaba para buksan ang quote form na may laman na ang date ninyo.");
 }
 
 // The answer to a message in English or Filipino, or "" when the bot does not understand it. answer() below picks the language first.
@@ -293,17 +293,20 @@ function reply(text) {
   const dates = findDates(t, today); // "March 15", "sa Sabado", or a range like "January 5-8"
   if (dates) {
     const days = dates.days || 1;
-    if (dates.start < today) return L("That date has already passed. Which date would you like?", "Lumipas na po ang date na iyan. Anong date po ang gusto ninyo?");
+    if (dates.start < today) return L(own("That date has already passed. Which date would you like?"), "Lumipas na po ang date na iyan. Anong date po ang gusto ninyo?");
     const clash = firstBooked(dates.start, Math.min(days, 365), CONFIG.booked);
-    if (clash) return L(`Sorry, we are fully booked on ${niceDate(clash)}. Tell me another date, or see the calendar on this page.`, `Pasensya na po, fully booked na kami sa ${niceDate(clash)}. Sabihin po ang ibang date, o tingnan ang calendar sa page na ito.`);
+    if (clash) return L(own((t, code) => t("Sorry, we are fully booked on {date}. Tell me another date, or see the calendar on this page.", { date: niceDate(clash, code) })),
+      `Pasensya na po, fully booked na kami sa ${niceDate(clash)}. Sabihin po ang ibang date, o tingnan ang calendar sa page na ito.`);
     ctx.date = dates.start;
     ctx.offer = true;
-    const when = niceDate(dates.start) + (days > 1 ? L(" to ", " hanggang ") + niceDate(addDays(dates.start, days - 1)) : "");
-    return L(`${when} is open. Tap the button below to ask for a quotation for that date.`, `Bakante po ang ${when}. Pindutin ang button sa ibaba para mag-request ng quotation para sa date na iyan.`);
+    const from = code => niceDate(dates.start, code), until = code => niceDate(addDays(dates.start, days - 1), code);
+    return L(own((t, code) => days > 1 ? t("{from} to {until} is open. Tap the button below to ask for a quotation for that date.", { from: from(code), until: until(code) })
+      : t("{from} is open. Tap the button below to ask for a quotation for that date.", { from: from(code) })),
+      `Bakante po ang ${from() + (days > 1 ? " hanggang " + until() : "")}. Pindutin ang button sa ibaba para mag-request ng quotation para sa date na iyan.`);
   }
   if (ctx.date && QUOTE.test(t)) return goQuote();
   for (const [pattern, en, fil] of ANSWERS) if (pattern.test(t)) return L(en, fil);
-  if (YES.test(t)) return ctx.date ? goQuote() : L("Okay! Tell me the date you want to start, or use the quote form on this page.", "Sige po! Sabihin po ninyo kung anong date kayo magsisimula, o gamitin ang quote form sa page na ito.");
+  if (YES.test(t)) return ctx.date ? goQuote() : L(own("Okay! Tell me the date you want to start, or use the quote form on this page."), "Sige po! Sabihin po ninyo kung anong date kayo magsisimula, o gamitin ang quote form sa page na ito.");
   return "";
 }
 const sorry = () => L(own("Sorry, I do not know that one yet. I can help with our services, equipment, open dates and quotations. For anything else, please contact us:") + "\n",
@@ -345,11 +348,11 @@ async function translate(text, from, to) {
   } catch {} // offline, too slow or over the day's limit: the bot carries on in English
   return null;
 }
-// An answer, translated line by line (the translator only takes short texts). A line about money or contacts gets our own translation (own() above) or stays
-// in English; contact details, and lines it cannot translate, stay as they are.
+// An answer, translated line by line (the translator only takes short texts). Korean, Japanese and Chinese, and a line about money or contacts, get our own
+// translation (own() above) or stay in English; contact details, and lines it cannot translate, stay as they are.
 const translateAnswer = async (text, to) => (await Promise.all(text.split("\n").map(async line => {
   const ours = OWN.get(line)?.[to.slice(0, 2)];
-  if (ours || OURS_ONLY.test(line)) return ours || line;
+  if (ours || OURS_ONLY.test(line) || /^(ko|ja|zh)/.test(to)) return ours || line;
   const shown = !contactText.includes(line) && (await translate(line, "en", to))?.text;
   return shown && safeTranslation(line, shown) && readable(shown, to, line) ? shown : line;
 }))).join("\n");
